@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atur Tata Letak Poster</title><link rel="stylesheet" href="assets/style.css">
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:600 14px inherit;cursor:pointer}
+.tabs button.on{background:var(--pd);color:#fff;border-color:var(--pd)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+.view{background:#e9edf5;border-radius:14px;padding:16px;display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.frame{position:relative;box-shadow:0 8px 30px rgba(20,30,60,.25);background:#fff;flex:none}
+.frame iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
+.side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:12px}
+.side h3{margin:0;font-size:15px}.side p{margin:0;font-size:13px;color:var(--mut);line-height:1.5}
+.side .btn{justify-content:center;width:100%}
+.side ul{margin:0;padding-left:18px;font-size:13px;color:var(--mut);line-height:1.6}
+.warn{background:#fff7e6;border:1px solid #f5c26b;color:#7a4b00;border-radius:10px;padding:10px 12px;font-size:13px}
+.info{background:#eef3ff;border:1px solid #c9d7fb;color:#1e3a8a;border-radius:10px;padding:10px 12px;font-size:13px}
+.fs{display:flex;flex-direction:column;gap:6px;font-size:13px}.fs input[type=range]{width:100%}
+@media(max-width:900px){.stage{grid-template-columns:1fr}.side{position:static}}
+</style></head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="wrap">
+  <h2 id="ttl" style="margin:0 0 14px;color:var(--pd)">Atur tata letak poster</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="stage">
+    <div class="view" id="view"><div class="frame" id="frame"><iframe id="fr" title="Editor tata letak"></iframe></div></div>
+    <div class="side">
+      <h3 id="fl"></h3>
+      <div class="info" id="status"></div>
+      <ul>
+        <li><b>Seret</b> foto atau kotak abstrak untuk memindahkan.</li>
+        <li><b>Tarik titik oranye</b> di sudut untuk mengubah ukuran. Foto menjaga rasio aslinya; tahan <b>Shift</b> untuk bebas.</li>
+        <li>Tombol panah menggeser objek terpilih (Shift = lebih jauh).</li>
+      </ul>
+      <div class="fs"><label for="fs">Ukuran teks abstrak: <b id="fsv">100%</b></label><input type="range" id="fs" min="40" max="250" step="5" value="100"></div>
+      <div class="warn" id="meluap" hidden>Teks abstrak diperkecil otomatis agar muat di kotaknya. Perbesar kotak abstrak bila ingin huruf lebih besar.</div>
+      <button class="btn pri" id="simpan">Simpan tata letak</button>
+      <button class="btn" id="reset">Kembali ke tata letak otomatis</button>
+      <a class="btn" id="lihat">Lihat poster</a>
+      <p class="msg" id="msg"></p>
+    </div>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+<script>
+const slug = new URLSearchParams(location.search).get('slug');
+const FMT = { a2: ['Poster A2', 1260, 1782], xbanner: ['X-Banner', 1200, 3200], share: ['Bagikan', 1080, 1350] };
+let fmt = new URLSearchParams(location.search).get('fmt') || 'a2', rec = null, state = {};
+const fr = $('#fr');
+const setMsg = (t, c) => { const m = $('#msg'); m.textContent = t || ''; m.style.color = c === 'err' ? 'var(--err)' : c === 'ok' ? 'var(--ok)' : ''; };
+const dirty = () => !!(state.dirty);
+
+function pas() {   // skala iframe ke lebar tampilan
+  const [, W, H] = FMT[fmt], v = $('#view');
+  const maxW = Math.max(240, v.clientWidth - 32), maxH = Math.max(400, innerHeight - 190);
+  const sc = Math.min(maxW / W, maxH / H, 1);
+  $('#frame').style.width = W * sc + 'px'; $('#frame').style.height = H * sc + 'px';
+  fr.style.width = W + 'px'; fr.style.height = H + 'px'; fr.style.transform = `scale(${sc})`;
+}
+function tabs() {
+  $('#tabs').innerHTML = Object.entries(FMT).map(([k, v]) => `<button data-f="${k}" class="${k === fmt ? 'on' : ''}">${v[0]}</button>`).join('');
+  $$('#tabs button').forEach(b => b.onclick = () => { if (b.dataset.f !== fmt) { if (dirty() && !confirm('Perubahan belum disimpan. Tetap pindah format?')) return; fmt = b.dataset.f; muatFrame(); } });
+}
+function muatFrame() {
+  state = {}; tabs(); pas(); setMsg('');
+  $('#fl').textContent = FMT[fmt][0] + ` (${FMT[fmt][1]} × ${FMT[fmt][2]})`;
+  const maks = { a2: 8, xbanner: 6, share: 3 }[fmt];
+  const ids = (rec.foto || []).slice(0, maks).map(f => f.id).join(',');
+  const L = rec.tata_letak && rec.tata_letak[fmt];
+  const manual = L && (L.ids || []).join(',') === ids;
+  $('#status').textContent = manual ? 'Format ini memakai tata letak manual buatan Anda.' : (L ? 'Foto berubah sejak tata letak terakhir disimpan, jadi tata letak otomatis dipakai. Atur ulang lalu simpan.' : 'Format ini memakai tata letak otomatis (foto mengisi ruang kosong). Ubah lalu simpan untuk membuat tata letak manual.');
+  $('#reset').disabled = !L;
+  fr.src = u(`/poster-html/${slug}/${fmt}?edit=1&_=${Date.now()}`);
+}
+addEventListener('message', e => {
+  if (e.source !== fr.contentWindow || !e.data || e.data.t !== 'ed') return;
+  state = e.data;
+  $('#fs').value = Math.round(e.data.fs * 100); $('#fsv').textContent = Math.round(e.data.afs * 100) + '%' + (e.data.afs < e.data.fs - 0.01 ? ' (diperkecil otomatis)' : '');
+  $('#meluap').hidden = !(e.data.afs < e.data.fs - 0.01);
+});
+$('#fs').oninput = ev => { fr.contentWindow.__ed && fr.contentWindow.__ed.setFs(ev.target.value / 100); };
+$('#simpan').onclick = async () => {
+  const ed = fr.contentWindow.__ed; if (!ed) return;
+  const b = $('#simpan'); b.disabled = true; setMsg('Menyimpan…');
+  try {
+    const j = await api(`/api/penelitian/${slug}/tata-letak`, jsonOpt('PUT', { fmt, layout: ed.layout() }));
+    rec.tata_letak = j.tata_letak; ed.clean(); setMsg('Tata letak tersimpan ✓', 'ok'); $('#reset').disabled = false;
+    $('#status').textContent = 'Format ini memakai tata letak manual buatan Anda.';
+  } catch (e) { setMsg(e.message, 'err'); } finally { b.disabled = false; }
+};
+$('#reset').onclick = async () => {
+  if (!confirm('Kembalikan format ini ke tata letak otomatis? Posisi manual akan dihapus.')) return;
+  try { const j = await api(`/api/penelitian/${slug}/tata-letak`, jsonOpt('PUT', { fmt, layout: null })); rec.tata_letak = j.tata_letak; muatFrame(); setMsg('Kembali ke tata letak otomatis ✓', 'ok'); } catch (e) { setMsg(e.message, 'err'); }
+};
+addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('resize', pas);
+(async () => {
+  if (!slug) { location.href = u('/'); return; }
+  await initHeader('data', 'Poster Penelitian');
+  try { rec = await api('/api/penelitian/' + slug); } catch (e) { $('#ttl').textContent = e.message; return; }
+  if (!FMT[fmt]) fmt = 'a2';
+  $('#ttl').textContent = 'Atur tata letak: ' + rec.judul;
+  $('#lihat').href = u('/p/' + slug);
+  muatFrame();
+})();
+</script>
+</body></html>

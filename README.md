@@ -147,3 +147,9 @@ Staf TU melihat seluruh poster di prodinya, tetapi hanya **pembuat** poster yang
 - Total dihitung otomatis di server (nominal komponen "tetap" selalu diambil dari database, bukan dari kiriman klien). Poster, X-banner, dan share hanya menampilkan **total**.
 - Admin mengatur komponen di **Admin → Komponen biaya** (tambah, ubah, urutkan, nonaktifkan, hapus). Perubahan berlaku untuk poster yang disimpan sesudahnya; poster lama menyimpan salinan rinciannya sendiri.
 - Isian subjudul, institusi, unit, dan logo institusi sudah dihapus dari formulir dan poster.
+
+## Instansi peneliti luar UIKA & tata letak manual poster
+
+- **Asal instansi (opsional):** bila nama peneliti utama/anggota tidak dipilih dari daftar dosen Journey (dianggap bukan dosen UIKA), muncul isian *Asal instansi* (teks bebas, boleh kosong). Di poster tertulis `Nama (Instansi)`. Disimpan di kolom `peneliti_instansi` (peneliti utama) dan `anggota_peneliti[].instansi`; juga dikirim di payload webhook.
+- **Foto mengisi ruang:** posisi foto dihitung otomatis di halaman poster agar seluruh area galeri terisi (pemotongan tepi maksimal 20%, rasio potret/lanskap tetap dikenali).
+- **Atur tata letak:** tombol *Tata letak* di daftar (atau `/layout.html?slug=…`) membuka editor. Foto dan kotak abstrak dapat diseret/diubah ukurannya, ukuran huruf abstrak diatur dengan penggeser, per format (A2, X-Banner, Bagikan). Disimpan di kolom `tata_letak` (JSONB); `PUT /api/penelitian/:slug/tata-letak` `{fmt, layout}` (`layout: null` = kembali ke otomatis). Bila foto poster berubah, tata letak manual otomatis tidak dipakai sampai disimpan ulang.

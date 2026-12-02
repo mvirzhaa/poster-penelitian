@@ -23,7 +23,7 @@
 @media(max-width:820px){.stage{grid-template-columns:1fr}}
 </style></head>
 <body>
-<div class="bar"><h1>{{JUDUL}}</h1><span class="sp"></span><a class="btn sm" id="editLink" hidden href="{{BASE_PATH}}/form.html?slug={{SLUG}}">Edit data</a><a class="btn sm" id="daftarLink" hidden href="{{BASE_PATH}}/">Data penelitian</a></div>
+<div class="bar"><h1>{{JUDUL}}</h1><span class="sp"></span><a class="btn sm" id="editLink" hidden href="{{BASE_PATH}}/form.html?slug={{SLUG}}">Edit data</a><a class="btn sm" id="layoutLink" hidden href="{{BASE_PATH}}/layout.html?slug={{SLUG}}">Atur tata letak</a><a class="btn sm" id="daftarLink" hidden href="{{BASE_PATH}}/">Data penelitian</a></div>
 <div class="wrap">
   <div class="tabs" id="tabs"></div>
   <div class="stage">
@@ -117,7 +117,7 @@ show('share');
 // Tombol khusus staf (hanya tampil bila sudah login)
 fetch(u('/api/me')).then(r=>r.ok?r.json():null).then(async me=>{
   if(!me)return;
-  $('#editLink').hidden=false;$('#daftarLink').hidden=false;
+  $('#editLink').hidden=false;$('#layoutLink').hidden=false;$('#daftarLink').hidden=false;
   try{
     const t=await (await fetch(u('/api/webhook-tujuan'))).json();
     if(t.length){$('#kTujuan').innerHTML=t.map(x=>`<option value="${x.id}">${x.nama.replace(/</g,'&lt;')}</option>`).join('');$('#kirimBox').hidden=false}

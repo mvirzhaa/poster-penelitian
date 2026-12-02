@@ -26,13 +26,13 @@ const INTERNAL = `http://127.0.0.1:${PORT}`;
 const baseOf = req => PUBLIC_BASE || `${req.protocol}://${req.get('host')}`;
 const baseFallback = () => PUBLIC_BASE || INTERNAL;
 
-const TEXT_FIELDS = ['judul', 'tahun', 'peneliti_nama', 'peneliti_ref', 'peneliti_info',
+const TEXT_FIELDS = ['judul', 'tahun', 'peneliti_nama', 'peneliti_ref', 'peneliti_info', 'peneliti_instansi',
   'abstrak', 'anggaran', 'sumber_anggaran', 'ucapan', 'kontak', 'url_qr', 'tema'];
 const { ELEMEN, bacaTampil, petaTampil } = require('./tampil');
 const JSON_FIELDS = ['anggota_peneliti', 'output_penelitian', 'tampil', 'biaya'];   // disimpan sebagai JSONB
 const FIELDS = [...TEXT_FIELDS, 'jenis_penelitian', 'total_biaya', ...JSON_FIELDS];
 const biayaLib = require('./biaya');
-const MAX_LEN = { judul: 300, abstrak: 2500, anggaran: 80, sumber_anggaran: 150, ucapan: 1000, kontak: 500, url_qr: 500 };
+const MAX_LEN = { judul: 300, abstrak: 2500, anggaran: 80, sumber_anggaran: 150, ucapan: 1000, kontak: 500, url_qr: 500, peneliti_instansi: 150 };
 const MAX_ANGGOTA = 5;
 const OUTPUT_PENELITIAN = ['Scopus Q1', 'Scopus Q2', 'Scopus Q3', 'Scopus Q4', 'Sinta 1', 'Sinta 2', 'Sinta 3', 'Sinta 4',
   'Seminar Internasional', 'Seminar Nasional', 'Paten Sederhana', 'HKI', 'Buku', 'Teknologi Purwarupa', 'Kebijakan', 'Karya Monumental'];
@@ -123,8 +123,12 @@ function readFields(body) {
   // Anggota peneliti: JSON [{nama, ref}], maks 5; ref hanya untuk dosen yang dipilih dari Journey
   let ang = body.anggota_peneliti;
   if (typeof ang === 'string') { try { ang = JSON.parse(ang); } catch { throw httpError(400, 'Format anggota peneliti tidak valid.'); } }
-  ang = (Array.isArray(ang) ? ang : []).map(x => ({ nama: String(x?.nama || '').trim().slice(0, 150), ref: String(x?.ref || '').trim() }))
-    .filter(x => x.nama).map(x => ({ nama: x.nama, ref: /^[A-Za-z0-9_.-]{1,150}$/.test(x.ref) ? x.ref : '' }));
+  // instansi (opsional) hanya berlaku untuk peneliti luar UIKA, yaitu yang tidak dipilih dari daftar dosen Journey (ref kosong)
+  ang = (Array.isArray(ang) ? ang : []).map(x => ({ nama: String(x?.nama || '').trim().slice(0, 150), ref: String(x?.ref || '').trim(), instansi: String(x?.instansi || '').replace(/\s+/g, ' ').trim().slice(0, 150) }))
+    .filter(x => x.nama).map(x => {
+      const ref = /^[A-Za-z0-9_.-]{1,150}$/.test(x.ref) ? x.ref : '';
+      return ref ? { nama: x.nama, ref } : { nama: x.nama, ref: '', ...(x.instansi ? { instansi: x.instansi } : {}) };
+    });
   if (ang.length > MAX_ANGGOTA) throw httpError(400, `Anggota peneliti maksimal ${MAX_ANGGOTA} orang.`);
   out.anggota_peneliti = JSON.stringify(ang);
   const outp = [].concat(body.output_penelitian === undefined ? [] : body.output_penelitian).map(String);
@@ -132,6 +136,7 @@ function readFields(body) {
   const tp = bacaTampil(body);
   out.tampil = tp ? JSON.stringify(tp) : undefined;   // undefined = tidak dikirim (insert -> bawaan, update -> tidak diubah)
   if (!/^[A-Za-z0-9_.-]{1,150}$/.test(out.peneliti_ref)) out.peneliti_ref = '';
+  out.peneliti_instansi = out.peneliti_ref ? '' : out.peneliti_instansi.replace(/\s+/g, ' ');   // dosen UIKA (Journey) tidak memakai instansi
   out.jenis_penelitian = undefined; out.total_biaya = undefined; out.biaya = undefined;   // diisi oleh terapkanBiaya()
   if (!out.judul) throw httpError(400, 'Judul penelitian wajib diisi.');
   if (!out.peneliti_nama) throw httpError(400, 'Nama peneliti wajib diisi.');
@@ -460,7 +465,17 @@ router.get('/poster-html/:slug/:fmt', wrap(async (req, res) => {
   const f = FORMATS[req.params.fmt];
   if (!r || !f) throw httpError(404, 'Tidak ditemukan');
   const inPerPx = f.mm ? f.mm[0] / 25.4 / f.w : 0;
-  res.set('Cache-Control', 'no-store').type('html').send(await posterHtml(r, r.foto, req.params.fmt, { baseUrl: PUBLIC_BASE, inPerPx }));
+  const editor = req.query.edit === '1';
+  let html = await posterHtml(r, r.foto, req.params.fmt, { baseUrl: PUBLIC_BASE, inPerPx, editor });
+  if (editor) {
+    const prefix = (req.baseUrl || req.get('x-forwarded-prefix') || '').replace(/\/+$/, '') || BASE_PATH;
+    if (prefix) {
+      html = html
+        .replaceAll('src="/uploads/', `src="${prefix}/uploads/`)
+        .replaceAll('src="/assets/', `src="${prefix}/assets/`);
+    }
+  }
+  res.set('Cache-Control', 'no-store').type('html').send(html);
 }));
 
 const slugify = s => String(s).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').slice(0, 50) || 'poster';
@@ -505,6 +520,35 @@ router.get('/img/:slug/:file', wrap(async (req, res) => {
   if (req.query.unduh) res.attachment(`poster-${fmt}-${slugify(r.judul)}.${ext}`);
   res.type(out.mime).sendFile(out.file);
 }));
+
+// ---------- Tata letak manual poster (posisi/ukuran foto & abstrak per format) ----------
+const kotak = b => {
+  const n = k => Math.round(Math.min(100, Math.max(0, Number(b?.[k]))) * 100) / 100;
+  const o = { x: n('x'), y: n('y'), w: n('w'), h: n('h') };
+  if (![o.x, o.y, o.w, o.h].every(Number.isFinite) || o.w < 2 || o.h < 2) throw httpError(400, 'Data tata letak tidak valid.');
+  return o;
+};
+router.put('/api/penelitian/:slug/tata-letak', A.requireLogin, wrap(async (req, res) => {
+  const cur = await getOwned(req);
+  const fmt = String(req.body.fmt || '');
+  if (!FORMATS[fmt]) throw httpError(400, 'Format tidak dikenal.');
+  const tl = { ...(cur.tata_letak || {}) };
+  if (req.body.layout === null) delete tl[fmt];       // kembali ke tata letak otomatis
+  else {
+    const L = req.body.layout || {};
+    const maks = { a2: 8, xbanner: 6, share: 3 }[fmt];
+    const ids = cur.foto.slice(0, maks).map(f => f.id);
+    if (JSON.stringify(L.ids) !== JSON.stringify(ids)) throw httpError(409, 'Foto poster berubah. Muat ulang halaman tata letak.');
+    const out = { ids, foto: {} };
+    for (const id of ids) out.foto[id] = kotak(L.foto?.[id]);
+    if (L.abstrak) out.abstrak = { ...kotak(L.abstrak), fs: Math.round(Math.min(2.5, Math.max(0.4, Number(L.abstrak.fs) || 1)) * 100) / 100 };
+    tl[fmt] = out;
+  }
+  await pool.query('UPDATE penelitian SET tata_letak=$1, updated_at=now() WHERE id=$2', [JSON.stringify(tl), cur.id]);
+  getFull(cur.slug).then(r => { if (r) { webhooks.dispatch('penelitian.diperbarui', r, baseOf(req)); journey.sinkron(r, renderRow, baseOf(req)); } });
+  res.json({ ok: true, tata_letak: tl });
+}));
+router.get('/layout.html', A.requirePage, (req, res) => sendHtml(res, 'layout.html', req));
 
 // ---------- Halaman bagikan (publik) ----------
 router.get('/p/:slug', wrap(async (req, res) => {

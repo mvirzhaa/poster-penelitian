@@ -76,25 +76,30 @@ h2{font-weight:500;line-height:1.3;opacity:.92}
 .lab{display:block;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--a);margin-bottom:.25em}
 .people{clear:both}
 .ang b{display:block;font-weight:600;line-height:1.25}
+.who b .ins,.ang b .ins{display:inline;font-size:.78em;font-weight:500;opacity:.92;margin:0;line-height:inherit}
+.ang b.wrap{white-space:normal!important}
 .qrtop{flex:none;text-align:center}
 .qrtop .qr{background:#fff;border-radius:14px;padding:10px}
 .qrtop .qr svg{display:block;width:100%;height:100%}
 .qrtop span{display:block;font-weight:600;opacity:.92;margin-top:6px}
 main{padding:0}
 .sec{break-inside:avoid;margin-bottom:var(--secgap)}
-.sec h3{font-weight:800;color:var(--p);border-left:.28em solid var(--a);padding-left:.5em;line-height:1.1;margin-bottom:.45em;font-size:calc(var(--h3)*var(--ts))}
-.sec p,.sec li{font-size:calc(var(--fs)*var(--ts));line-height:1.5;color:#27303f}
+.sec h3{font-weight:800;color:var(--p);border-left:.28em solid var(--a);padding-left:.5em;line-height:1.1;margin-bottom:.45em;font-size:calc(var(--h3)*var(--ts)*var(--afs,1))}
+.sec p,.sec li{font-size:calc(var(--fs)*var(--ts)*var(--afs,1));line-height:1.5;color:#27303f}
 .sec p+p{margin-top:.5em}
 .sec ul{padding-left:1.25em}
 .sec li{margin-bottom:.25em}
 .sec li::marker{color:var(--p)}
 .sec.hl{background:var(--l);border-radius:18px;padding:.9em 1.1em}
-.gal{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--galgap);min-height:0;container-type:size}
-/* Tinggi baris = yang lebih kecil antara jatah tinggi dan lebar/Σrasio, sehingga tiap sel persis mengikuti rasio fotonya (tanpa pemotongan/latar tambahan). */
-.gal .row{--h:min(calc((100cqh - (var(--k) - 1)*var(--galgap))/var(--k)),calc((100cqw - (var(--m) - 1)*var(--galgap))/var(--sar)));flex:none;display:flex;gap:var(--galgap);height:var(--h);width:calc(var(--h)*var(--sar) + (var(--m) - 1)*var(--galgap))}
-.gal figure{position:relative;overflow:hidden;border-radius:16px;background:var(--l);flex:1 1 0;min-width:0}
+.gal{flex:1 1 0;position:relative;min-height:0}
+/* Foto diletakkan mutlak di dalam area galeri: otomatis (dihitung skrip agar ruang terisi penuh) atau manual (persen dari area isi). */
+.gal figure{position:absolute;overflow:hidden;border-radius:16px;background:var(--l)}
 .gal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:1.6em .8em .6em;font-size:var(--cap);font-weight:500;line-height:1.3;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+main.manual{position:relative}
+main.manual>.gal{position:absolute;inset:0;flex:none;pointer-events:none}
+main.manual>.gal figure{pointer-events:auto}
+main.manual>.abs,main.manual>.ring{position:absolute;margin:0;overflow:hidden;flex:none}
 footer{background:var(--pd);color:#e8edf7}
 .spons{display:flex;align-items:center;gap:var(--spgap);flex-wrap:wrap}
 .spons>span{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:var(--spl);opacity:.85;margin-right:4px}
@@ -131,9 +136,9 @@ h2{font-size:27px;margin-top:14px}
 .ang{flex:0 1 40%;padding-left:32px;border-left:3px solid rgba(255,255,255,.3)}
 .ang .lst{display:flex;flex-direction:column;gap:6px}.ang b{font-size:23px;white-space:nowrap}
 .qrtop .qr{width:150px;height:150px}.qrtop span{font-size:14px}
-main{flex:1 1 auto;display:flex;flex-direction:column;padding:30px 64px 26px;min-height:0;gap:24px}
+main{flex:1 1 auto;display:flex;flex-direction:column;padding:28px 64px 26px;min-height:0;gap:20px}
 .abs{flex-shrink:0;margin-bottom:0}.abs .txt{column-count:1}
-.gal{min-height:200px;max-height:1100px;}.gal.tall{min-height:390px}
+.gal{min-height:260px}
 footer{padding:28px 64px 30px;display:flex;flex-direction:column;gap:22px}
 footer h4{font-size:15px}footer p,footer li{font-size:calc(17px*var(--ts))}
 `,
@@ -155,7 +160,7 @@ h2{font-size:40px;margin-top:22px}
 .qrtop .qr{width:300px;height:300px}.qrtop span{font-size:24px}
 main{flex:1 1 auto;display:flex;flex-direction:column;padding:44px 72px 0;min-height:0;gap:36px}
 .abs{flex-shrink:0}
-.gal{min-height:400px;max-height:1500px;}.gal.tall{min-height:700px}
+.gal{min-height:500px}
 footer{padding:40px 72px 215px;display:flex;flex-direction:column;gap:34px;margin-top:36px}
 footer h4{font-size:22px}footer p,footer li{font-size:calc(26px*var(--ts))}
 .fgrid{flex-wrap:wrap;row-gap:30px}.fb{flex:1 1 440px}.fb-ang{flex:0 0 430px}.fb-out{flex:1 1 480px}.fb-full{flex:1 1 100%}
@@ -173,8 +178,8 @@ h2{font-size:24px;margin-top:10px}
 .qrtop .qr{width:112px;height:112px;padding:7px;border-radius:12px}.qrtop span{font-size:12px;margin-top:4px}
 main{flex:1 1 auto;display:flex;flex-direction:column;padding:24px 60px 22px;min-height:0;gap:20px}
 .gal{min-height:260px}
-.ring{font-size:calc(25px*var(--ts));line-height:1.45;color:#27303f;flex-shrink:0;border-left:8px solid var(--a);padding-left:22px}
-.ring b{display:block;font-size:calc(14px*var(--ts));letter-spacing:.08em;text-transform:uppercase;color:var(--p);margin-bottom:.2em}
+.ring{font-size:calc(25px*var(--ts)*var(--afs,1));line-height:1.45;color:#27303f;flex-shrink:0;border-left:8px solid var(--a);padding-left:22px}
+.ring b{display:block;font-size:calc(14px*var(--ts)*var(--afs,1));letter-spacing:.08em;text-transform:uppercase;color:var(--p);margin-bottom:.2em}
 footer{padding:20px 60px 22px;display:flex;flex-direction:column;gap:14px}
 footer h4{font-size:12px;margin-bottom:.2em}footer p{font-size:17px}
 .fb-ang{flex:0 1 auto}.fb-ang>div+div{margin-top:6px}
@@ -189,6 +194,38 @@ const AUTOFIT = `
   const over=()=>p.scrollHeight>p.clientHeight+1;
   let ts=1;
   while(over()&&ts>0.5){ts=Math.round((ts-0.03)*100)/100;p.style.setProperty('--ts',ts)}
+  const mt=document.querySelector('main.manual');
+  const fitAbs=()=>{const a=document.querySelector('main.manual [data-edit="abstrak"]');if(!a)return;
+    let f=parseFloat(a.dataset.fs||'1')||1;a.style.setProperty('--afs',f);
+    while(a.scrollHeight>a.clientHeight+1&&f>0.4){f=Math.round((f-0.03)*100)/100;a.style.setProperty('--afs',f)}
+    window.__afs=f;return f};
+  window.__fitAbs=fitAbs;
+  const tataGaleri=()=>{
+    const g=document.querySelector('.gal.auto');if(!g)return;
+    const figs=[...g.children].filter(e=>e.tagName==='FIGURE'),n=figs.length;if(!n)return;
+    const W=g.clientWidth,H=g.clientHeight,gap=+g.dataset.gap||12,per=+g.dataset.per||3,L=0.8;
+    const ar=figs.map(f=>+f.dataset.ar||1.5);let best=null;
+    for(let mask=0;mask<(1<<(n-1));mask++){
+      const rows=[];let cur=[0];
+      for(let i=1;i<n;i++){if(mask&(1<<(i-1))){rows.push(cur);cur=[]}cur.push(i)}
+      rows.push(cur);if(rows.some(r=>r.length>per))continue;
+      const hn=rows.map(r=>(W-(r.length-1)*gap)/r.reduce((a,i)=>a+ar[i],0));
+      const avail=H-(rows.length-1)*gap;let s=avail/hn.reduce((a,b)=>a+b,0),t=1;
+      if(s<L){t=s/L;s=L}else if(s>1/L)s=1/L;
+      const v=Math.min(s,1/s),Hs=hn.map(h=>h*s*t),width=W*t,total=Hs.reduce((a,b)=>a+b,0)+(rows.length-1)*gap;
+      const score=width*total*(0.4+0.6*v);
+      if(!best||score>best.score*1.001)best={score,rows,Hs,width,total};
+    }
+    let y=(H-best.total)/2;
+    best.rows.forEach((r,ri)=>{
+      const sa=r.reduce((a,i)=>a+ar[i],0),cw=best.width-(r.length-1)*gap;let x=(W-best.width)/2;
+      r.forEach(i=>{const w=cw*ar[i]/sa,f=figs[i];
+        f.style.left=x.toFixed(1)+'px';f.style.top=y.toFixed(1)+'px';f.style.width=w.toFixed(1)+'px';f.style.height=best.Hs[ri].toFixed(1)+'px';x+=w+gap});
+      y+=best.Hs[ri]+gap});
+  };
+  window.__tataGaleri=tataGaleri;
+  if(mt)fitAbs();
+  tataGaleri();
   const ipp=window.__INPX||0,kual=[];
   if(ipp)document.querySelectorAll('img[data-q]').forEach(el=>{
     const nw=el.naturalWidth,nh=el.naturalHeight;if(!nw||!nh)return;
@@ -213,44 +250,34 @@ async function aspek(file) {
     return Math.min(2.4, Math.max(0.42, w / h));
   } catch { return 1.5; }
 }
-// Ukuran area galeri per format (px CSS, hasil pengukuran) dan maksimal foto per baris.
-const AREA_GALERI = { a2: { w: 1132, h: 1100, gap: 16, per: 4 }, xbanner: { w: 1056, h: 1500, gap: 20, per: 3 }, share: { w: 960, h: 709, gap: 12, per: 3 } };
+// Jarak antarfoto dan maksimal foto per baris menurut format.
+const GALERI = { a2: { gap: 16, per: 4 }, xbanner: { gap: 20, per: 3 }, share: { gap: 12, per: 3 } };
 
-// Pilih pembagian foto (urutan tetap) ke baris yang menghasilkan total luas foto terbesar:
-// foto tegak cenderung dikelompokkan bersama agar tampil besar, foto mendatar mendapat baris lebar.
-function bagiBaris(figs, fmt) {
-  const A = AREA_GALERI[fmt] || AREA_GALERI.a2, n = figs.length;
-  let terbaik = null;
-  for (let mask = 0; mask < (1 << (n - 1)); mask++) {
-    const baris = []; let cur = [figs[0]];
-    for (let i = 1; i < n; i++) { if (mask & (1 << (i - 1))) { baris.push(cur); cur = []; } cur.push(figs[i]); }
-    baris.push(cur);
-    if (baris.some(r => r.length > A.per)) continue;
-    const hs = baris.map(r => (A.w - (r.length - 1) * A.gap) / r.reduce((a, x) => a + x.ar, 0));
-    const total = hs.reduce((a, h) => a + h, 0) + (baris.length - 1) * A.gap;
-    const sk = Math.min(1, A.h / total);
-    const luas = baris.reduce((a, r, i) => a + r.reduce((q, x) => q + x.ar, 0) * hs[i] * hs[i], 0) * sk * sk;
-    if (!terbaik || luas > terbaik.luas * 1.001) terbaik = { luas, baris };
-  }
-  return terbaik.baris;
+const fmtPct = v => (Math.round(Math.max(0, Math.min(100, Number(v) || 0)) * 100) / 100);
+const boxStyle = b => `left:${fmtPct(b.x)}%;top:${fmtPct(b.y)}%;width:${fmtPct(b.w)}%;height:${fmtPct(b.h)}%`;
+
+// Tata letak manual dipakai hanya bila foto yang tampil persis sama dengan saat tata letak disimpan.
+function tataLetakManual(tl, fmt, ids) {
+  const L = tl && typeof tl === 'object' ? tl[fmt] : null;
+  if (!L || !Array.isArray(L.ids) || L.ids.join(',') !== ids.join(',')) return null;
+  return L;
 }
 
-// Tiap foto dikenali tegak/mendatar. Foto tegak mendapat sel tegak, foto mendatar sel mendatar:
-// satu baris berisi beberapa foto dengan tinggi sama dan lebar sebanding rasio aslinya, jadi tidak ada
-// foto tegak yang dipaksa menjadi mendatar (tanpa latar buram kiri-kanan).
-async function gallery(fotos, max, fmt) {
+// Foto tampil dengan rasio aslinya (tegak/mendatar dikenali otomatis). Posisi otomatis dihitung skrip di halaman
+// (mengisi seluruh area galeri, pemotongan tepi maks. 15%); posisi manual (jika ada) berupa persen dari area isi.
+async function gallery(fotos, max, fmt, lay) {
   const list = fotos.slice(0, max);
   if (!list.length) return '';
+  const G = GALERI[fmt] || GALERI.a2;
   const figs = await Promise.all(list.map(async (f, i) => {
     const src = `/uploads/${esc(f.file)}`;
     const ar = await aspek(f.file);
     const cap = f.keterangan ? `<figcaption>${esc(f.keterangan)}</figcaption>` : '';
     const q = `data-q="foto" data-n="${esc(f.keterangan ? `Foto ${i + 1}: ${f.keterangan}` : `Foto ${i + 1}`)}"`;
-    return { ar, html: `<figure class="${ar < 0.95 ? 'por' : 'lan'}" style="flex-grow:${ar.toFixed(3)}"><img src="${src}" alt="" ${q}>${cap}</figure>` };
+    const pos = lay && lay.foto && lay.foto[f.id] ? ` style="${boxStyle(lay.foto[f.id])}"` : '';
+    return `<figure class="${ar < 0.95 ? 'por' : 'lan'}" data-ar="${ar.toFixed(3)}" data-id="${f.id}"${pos}><img src="${src}" alt="" ${q}>${cap}</figure>`;
   }));
-  const baris = bagiBaris(figs, fmt);
-  const tall = baris.some(r => r.every(x => x.ar < 0.95)) && baris.length === 1;
-  return `<div class="gal n${list.length}${tall ? ' tall' : ''}" style="--k:${baris.length}">${baris.map(r => `<div class="row" style="--sar:${r.reduce((a, x) => a + x.ar, 0).toFixed(3)};--m:${r.length}">${r.map(x => x.html).join('')}</div>`).join('')}</div>`;
+  return `<div class="gal ${lay ? 'manual' : 'auto'} n${list.length}" data-gap="${G.gap}" data-per="${G.per}">${figs.join('')}</div>`;
 }
 
 function sponsorHtml(r, posisi) {
@@ -273,16 +300,18 @@ const { bersihkanNama, anggotaPeneliti } = require('./nama');
 const { petaTampil } = require('./tampil');
 
 // Gelar selalu dibuang dari nama di semua ukuran poster.
+// Peneliti luar UIKA: "Nama (Instansi)" bila instansi diisi (opsional).
+const namaInstansi = (nama, instansi) => `${esc(nama)}${(instansi || '').trim() ? ` <span class="ins">(${esc(instansi.trim())})</span>` : ''}`;
 const tanpaGelar = r => ({ ...r, peneliti_nama: bersihkanNama(r.peneliti_nama),
   anggota_peneliti: anggotaPeneliti(r).map(a => ({ ...a, nama: bersihkanNama(a.nama) })) });
 
 // Identitas peneliti (di header): Peneliti Utama, Anggota Peneliti (maks 5), dan QR sejajar dengan peneliti.
 function peopleHtml(r, qr, fmt, T) {
   const ang = anggotaPeneliti(r);
-  const who = !T.peneliti_utama ? '' : `<div class="who"><small class="lab">Peneliti Utama</small><b>${esc(r.peneliti_nama)}</b>` +
+  const who = !T.peneliti_utama ? '' : `<div class="who"><small class="lab">Peneliti Utama</small><b>${namaInstansi(r.peneliti_nama, r.peneliti_ref ? '' : r.peneliti_instansi)}</b>` +
 `</div>`;
   const angHtml = ang.length && T.anggota
-    ? `<div class="ang${ang.length > 3 ? ' many' : ''}"><small class="lab">Anggota Peneliti</small><div class="lst">${ang.map(a => `<b>${esc(a.nama)}</b>`).join('')}</div></div>` : '';
+    ? `<div class="ang${ang.length > 3 ? ' many' : ''}"><small class="lab">Anggota Peneliti</small><div class="lst">${ang.map(a => `<b${a.instansi ? ' class="wrap"' : ''}>${namaInstansi(a.nama, a.instansi)}</b>`).join('')}</div></div>` : '';
   const qrHtml = qr ? `<div class="qrtop"><div class="qr">${qr}</div><span>Pindai</span></div>` : '';
   // A2: avatar | peneliti | anggota | QR   X-banner: (avatar | peneliti | QR) lalu anggota di baris bawah
   const av = T.foto_peneliti ? avatar(r) : '';
@@ -293,10 +322,13 @@ function peopleHtml(r, qr, fmt, T) {
     : `<div class="${cls}">${av}${who}${angHtml}${qrHtml}</div>`;
 }
 
-function abstrakHtml(r, fmt) {
+function abstrakHtml(r, fmt, lay) {
   if (!(r.abstrak || '').trim()) return '';
-  if (fmt === 'share') return `<div class="ring"><b>Abstrak</b>${esc(ringkas(r.abstrak, 380))}</div>`;
-  return `<section class="sec abs"><h3>Abstrak</h3><div class="txt">${rich(r.abstrak)}</div></section>`;
+  const a = lay && lay.abstrak;
+  const fs = a ? Math.min(2.5, Math.max(0.4, Number(a.fs) || 1)) : 1;
+  const at = `data-edit="abstrak"${a ? ` data-fs="${fs}" style="${boxStyle(a)};--afs:${fs}"` : ''}`;
+  if (fmt === 'share') return `<div class="ring" ${at}><b>Abstrak</b>${esc(ringkas(r.abstrak, 380))}</div>`;
+  return `<section class="sec abs" ${at}><h3>Abstrak</h3><div class="txt">${rich(r.abstrak)}</div></section>`;
 }
 
 // Penutup: anggaran, sumber anggaran, output penelitian, ucapan, kontak, lalu logo APT Unggul sejajar dengan sponsor kanan bawah.
@@ -316,7 +348,92 @@ function penutupHtml(r, fmt) {
   return `<footer>${blocks.length ? `<div class="fgrid">${blocks.join('')}</div>` : ''}<div class="fbar">${kontak}${logos}</div></footer>`;
 }
 
-async function posterHtml(r0, fotos, fmt, { baseUrl, inPerPx = 0 } = {}) {
+
+// ---------- Editor tata letak (hanya bila ?edit=1): seret untuk memindah, tarik sudut untuk mengubah ukuran ----------
+const EDITOR_CSS = `
+[data-edit],.gal figure{cursor:move;user-select:none;-webkit-user-select:none;touch-action:none}
+[data-edit]:hover,.gal figure:hover{outline:3px dashed #f59e0b;outline-offset:-3px}
+.edsel{outline:5px solid #f59e0b!important;outline-offset:-5px;z-index:50}
+.edsel>.hd{display:block}
+.gal figure.edsel{overflow:visible}
+.hd{display:none;position:absolute;width:34px;height:34px;background:#f59e0b;border:4px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.45);z-index:60}
+.hd[data-h=nw]{left:-17px;top:-17px;cursor:nwse-resize}.hd[data-h=ne]{right:-17px;top:-17px;cursor:nesw-resize}
+.hd[data-h=sw]{left:-17px;bottom:-17px;cursor:nesw-resize}.hd[data-h=se]{right:-17px;bottom:-17px;cursor:nwse-resize}
+main.manual>.abs,main.manual>.ring{overflow:visible}
+.edwarn{outline:5px solid #dc2626!important}
+`;
+const EDITOR_JS = `
+(async()=>{
+  while(!window.__ready)await new Promise(r=>setTimeout(r,50));
+  const main=document.querySelector('main'),gal=document.querySelector('.gal');
+  const abs=document.querySelector('[data-edit="abstrak"]');
+  const figs=()=>[...document.querySelectorAll('.gal figure')];
+  const items=()=>[...(abs?[abs]:[]),...figs()];
+  const mr=()=>main.getBoundingClientRect();
+  if(!main.classList.contains('manual')){
+    const m=mr(),snap=items().map(el=>{const b=el.getBoundingClientRect();return [el,{x:(b.left-m.left)/m.width*100,y:(b.top-m.top)/m.height*100,w:b.width/m.width*100,h:b.height/m.height*100}]});
+    main.classList.add('manual');if(gal){gal.classList.remove('auto');gal.classList.add('manual')}
+    for(const [el,b] of snap)put(el,b);
+  }
+  function put(el,b){el.style.left=b.x.toFixed(3)+'%';el.style.top=b.y.toFixed(3)+'%';el.style.width=b.w.toFixed(3)+'%';el.style.height=b.h.toFixed(3)+'%'}
+  const get=el=>{const m=mr(),b=el.getBoundingClientRect();return {x:(b.left-m.left)/m.width*100,y:(b.top-m.top)/m.height*100,w:b.width/m.width*100,h:b.height/m.height*100}};
+  let sel=null,dirty=false;
+  const notify=()=>{try{parent.postMessage({t:'ed',kind:sel?(sel===abs?'abstrak':'foto'):null,fs:abs?parseFloat(abs.dataset.fs||'1'):1,afs:window.__afs||1,dirty,meluap:abs?(abs.scrollHeight>abs.clientHeight+1):false},'*')}catch(e){}};
+  const pilih=el=>{if(sel)sel.classList.remove('edsel');sel=el;if(el){el.classList.add('edsel');el.style.zIndex=50}notify()};
+  for(const el of items()){
+    for(const h of ['nw','ne','sw','se']){const d=document.createElement('div');d.className='hd';d.dataset.h=h;el.appendChild(d)}
+    el.addEventListener('pointerdown',ev=>{
+      ev.preventDefault();ev.stopPropagation();pilih(el);
+      const hd=ev.target.closest('.hd'),m=mr(),b0=get(el),sx=ev.clientX,sy=ev.clientY,kind=hd?hd.dataset.h:'move';
+      const ar=b0.w*m.width/(b0.h*m.height),lock=el!==abs;
+      el.setPointerCapture(ev.pointerId);
+      const mv=e=>{
+        const dx=(e.clientX-sx)/m.width*100,dy=(e.clientY-sy)/m.height*100;let b={...b0};
+        if(kind==='move'){b.x=Math.min(100-b.w,Math.max(0,b0.x+dx));b.y=Math.min(100-b.h,Math.max(0,b0.y+dy))}
+        else{
+          const west=kind.includes('w'),north=kind.includes('n');
+          const ax=west?b0.x+b0.w:b0.x,ay=north?b0.y+b0.h:b0.y;      // sudut yang tetap (berlawanan)
+          let px=Math.min(100,Math.max(0,(west?b0.x:b0.x+b0.w)+dx)),py=Math.min(100,Math.max(0,(north?b0.y:b0.y+b0.h)+dy));
+          let w=Math.max(4,Math.abs(px-ax)),h=Math.max(3,Math.abs(py-ay));
+          if(lock&&!e.shiftKey){   // rasio foto tetap
+            const wPx=w*m.width,hPx=h*m.height;
+            if(wPx/ar>=hPx){h=wPx/ar/m.height}else{w=hPx*ar/m.width}
+          }
+          const maxW=west?ax:100-ax,maxH=north?ay:100-ay;
+          const k=Math.min(1,maxW/w,maxH/h);
+          if(lock&&!e.shiftKey){w*=k;h*=k}else{w=Math.min(w,maxW);h=Math.min(h,maxH)}
+          b={x:west?ax-w:ax,y:north?ay-h:ay,w,h};
+        }
+        put(el,b);dirty=true;if(el===abs&&window.__fitAbs)window.__fitAbs();notify();
+      };
+      const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};
+      el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    });
+  }
+  document.addEventListener('pointerdown',()=>pilih(null));
+  document.addEventListener('keydown',ev=>{
+    if(!sel||!ev.key.startsWith('Arrow'))return;ev.preventDefault();
+    const st=ev.shiftKey?1:0.25,b=get(sel);
+    if(ev.key==='ArrowLeft')b.x-=st;if(ev.key==='ArrowRight')b.x+=st;if(ev.key==='ArrowUp')b.y-=st;if(ev.key==='ArrowDown')b.y+=st;
+    b.x=Math.min(100-b.w,Math.max(0,b.x));b.y=Math.min(100-b.h,Math.max(0,b.y));put(sel,b);dirty=true;notify();
+  });
+  window.__ed={
+    layout(){
+      const r2=v=>Math.round(v*100)/100,o={foto:{},ids:figs().map(f=>+f.dataset.id)};
+      if(abs){const b=get(abs);o.abstrak={x:r2(b.x),y:r2(b.y),w:r2(b.w),h:r2(b.h),fs:parseFloat(abs.dataset.fs||'1')}}
+      for(const f of figs()){const b=get(f);o.foto[f.dataset.id]={x:r2(b.x),y:r2(b.y),w:r2(b.w),h:r2(b.h)}}
+      return o},
+    setFs(v){if(!abs)return;abs.dataset.fs=String(v);window.__fitAbs&&window.__fitAbs();
+      // huruf diperbesar tetapi kotak terlalu rendah: kotak dipertinggi ke bawah selama masih ada ruang
+      let g=0;while((window.__afs||1)<v-0.01&&g++<200){const b=get(abs);if(b.y+b.h>=99.9)break;b.h=Math.min(100-b.y,b.h+0.5);put(abs,b);window.__fitAbs()}
+      dirty=true;notify()},
+    clean(){dirty=false;notify()}
+  };
+  if(abs&&window.__fitAbs)window.__fitAbs();
+  notify();
+})();`;
+
+async function posterHtml(r0, fotos, fmt, { baseUrl, inPerPx = 0, editor = false } = {}) {
   const T = petaTampil(r0.tampil);
   const r = tanpaGelar(r0);
   r._t = T;
@@ -337,6 +454,7 @@ async function posterHtml(r0, fotos, fmt, { baseUrl, inPerPx = 0 } = {}) {
   const sizes = { a2: [66, 58, 50, 42], xbanner: [78, 68, 60, 52], share: [58, 50, 43, 37] }[fmt];
   const fsz = titleSize(r.judul.length, sizes);
   const maxFoto = { a2: 8, xbanner: 6, share: 3 }[fmt];
+  const lay = tataLetakManual(r0.tata_letak, fmt, (r0.foto || []).slice(0, maxFoto).map(f => f.id));
 
   // Urutan isi: identitas peneliti -> abstrak -> foto produk -> penutup
   const body = `
@@ -344,12 +462,12 @@ async function posterHtml(r0, fotos, fmt, { baseUrl, inPerPx = 0 } = {}) {
   <h1 style="font-size:${fsz}px">${esc(r.judul)}</h1>
   ${peopleHtml(r, qr, fmt, T)}
 </header>
-<main>${abstrakHtml(r, fmt)}${T.foto_produk ? (await gallery(fotos, maxFoto, fmt) || '<div class="gal n1" style="background:var(--l);border-radius:16px"></div>') : ''}</main>
+<main${lay ? ' class="manual"' : ''}>${abstrakHtml(r, fmt, lay)}${T.foto_produk ? (await gallery(fotos, maxFoto, fmt, lay) || (lay ? '' : '<div class="gal n1" style="background:var(--l);border-radius:16px"></div>')) : ''}</main>
 ${penutupHtml(r, fmt)}`;
 
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(r.judul)}</title>
 <style>${themeVars}${BASE_CSS}${FORMAT_CSS[fmt]}</style></head>
-<body><div class="poster" id="poster">${body}</div><script>window.__INPX=${Number(inPerPx) || 0};${AUTOFIT}</script></body></html>`;
+<body><div class="poster" id="poster">${body}</div><script>window.__INPX=${Number(inPerPx) || 0};window.__MANUAL=${lay ? 'true' : 'false'};${AUTOFIT}</script>${editor ? `<style>${EDITOR_CSS}</style><script>${EDITOR_JS}</script>` : ''}</body></html>`;
 }
 
 module.exports = { posterHtml, THEMES, esc, ringkas };

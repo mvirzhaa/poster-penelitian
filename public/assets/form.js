@@ -138,7 +138,7 @@ async function init() {
     const rd = form.querySelector(`input[name=jenis_penelitian][value="${r.jenis_penelitian}"]`);
     if (rd) { rd.checked = true; await muatBiaya(r.jenis_penelitian, r.biaya || []); }
   } else if (r.anggaran) { $('#biayaBody').innerHTML = `<tr><td colspan="3" class="h">Data lama memakai anggaran teks (${esc(r.anggaran)}). Pilih jenis penelitian di atas untuk mengganti dengan komponen biaya.</td></tr>`; }
-  (r.anggota_peneliti || []).forEach(a => tambahAnggota(a.nama, a.ref));
+  (r.anggota_peneliti || []).forEach(a => tambahAnggota(a.nama, a.ref, a.instansi));
   await muatSponsor();
   existing = r.foto; r.foto.forEach(addExisting);
   if (!r.foto.length) addRow(); else refreshAdd();
@@ -170,25 +170,27 @@ let journeyAktif = true, MAKS_ANGGOTA = 5;
 
 function hintAnggota(row) {
   const inp = row.querySelector('input[type=text]'), ref = row.querySelector('input.ref'), h = row.querySelector('.hint');
-  const v = inp.value.trim();
-  if (!v) { ref.value = ''; h.textContent = ''; return; }
+  const v = inp.value.trim(), ins = row.querySelector('input.inst');
+  if (!v) { ref.value = ''; h.textContent = ''; ins.hidden = true; return; }
   if (dosenByNama.has(v)) ref.value = dosenByNama.get(v);
   else if (ref.value && row.dataset.pilih !== v) ref.value = '';   // teks diubah manual -> lepas dari Journey
   if (ref.value) row.dataset.pilih = v;
-  h.textContent = ref.value ? '✓ Dosen Journey — produk ini tampil di profil dosen tersebut.' : 'Diketik manual (dosen luar / tidak terhubung ke Journey).';
+  h.textContent = ref.value ? '✓ Dosen UIKA (Journey) — produk ini tampil di profil dosen tersebut.' : 'Bukan dosen UIKA (diketik manual). Asal instansi boleh diisi di bawah, boleh dikosongkan.';
   h.style.color = ref.value ? '#15803d' : '';
+  ins.hidden = !!ref.value;   // instansi hanya untuk peneliti luar UIKA
 }
 
 // Peneliti utama: sama seperti anggota, dapat ditarik dari dosen Journey
 let pilihUtama = '';
 function hintUtama() {
-  const inp = $('#penelitiNama'), ref = $('#penelitiRef'), h = $('#penelitiHint'), v = inp.value.trim();
-  if (!v) { ref.value = ''; h.textContent = ''; return; }
+  const inp = $('#penelitiNama'), ref = $('#penelitiRef'), h = $('#penelitiHint'), v = inp.value.trim(), wrap = $('#instUtamaWrap');
+  if (!v) { ref.value = ''; h.textContent = ''; wrap.hidden = true; return; }
   if (dosenByNama.has(v)) ref.value = dosenByNama.get(v);
   else if (ref.value && pilihUtama !== v) ref.value = '';
   if (ref.value) pilihUtama = v;
-  h.textContent = ref.value ? '✓ Dosen Journey — produk ini tampil di profil dosen tersebut.' : 'Diketik manual (dosen luar / tidak terhubung ke Journey).';
+  h.textContent = ref.value ? '✓ Dosen UIKA (Journey) — produk ini tampil di profil dosen tersebut.' : 'Bukan dosen UIKA (diketik manual). Asal instansi boleh diisi di bawah, boleh dikosongkan.';
   h.style.color = ref.value ? '#15803d' : '';
+  wrap.hidden = !!ref.value;   // instansi hanya untuk peneliti luar UIKA
 }
 let tmrUtama;
 function initUtama() {
@@ -212,14 +214,14 @@ function initUtama() {
 }
 
 let tmrDosen;
-function tambahAnggota(nama = '', ref = '') {
+function tambahAnggota(nama = '', ref = '', instansi = '') {
   const list = $('#anggotaList');
   if (list.children.length >= MAKS_ANGGOTA) return;
   const row = document.createElement('div');
   row.className = 'agg';
-  row.innerHTML = `<div class="agg-in"><input type="text" maxlength="150" list="dlDosen" autocomplete="off" placeholder="ketik nama anggota peneliti…"><input type="hidden" class="ref"><button type="button" class="btn sm" title="Hapus">✕</button></div><div class="hint"></div>`;
+  row.innerHTML = `<div class="agg-in"><input type="text" maxlength="150" list="dlDosen" autocomplete="off" placeholder="ketik nama anggota peneliti…"><input type="hidden" class="ref"><button type="button" class="btn sm" title="Hapus">✕</button></div><div class="hint"></div><input type="text" class="inst" maxlength="150" placeholder="Asal instansi (opsional), mis. Universitas Indonesia" hidden>`;
   const inp = row.querySelector('input[type=text]');
-  inp.value = nama; row.querySelector('.ref').value = ref; if (ref) row.dataset.pilih = nama;
+  inp.value = nama; row.querySelector('.ref').value = ref; row.querySelector('input.inst').value = instansi || ''; if (ref) row.dataset.pilih = nama;
   inp.addEventListener('input', () => {
     hintAnggota(row);
     const q = inp.value.trim();
@@ -250,7 +252,7 @@ $('#addAnggota').onclick = () => tambahAnggota();
 // dikumpulkan saat submit (dipanggil dari form.js bagian simpan)
 function dataAnggota() {
   return [...document.querySelectorAll('#anggotaList .agg')].map(row => ({
-    nama: row.querySelector('input[type=text]').value.trim(), ref: row.querySelector('input.ref').value,
+    nama: row.querySelector('input[type=text]').value.trim(), ref: row.querySelector('input.ref').value, instansi: row.querySelector('input.inst').value.trim(),
   })).filter(a => a.nama);
 }
 
@@ -308,6 +310,6 @@ function dataBiaya(untukBawa = false) {
   return $$('#biayaBody tr[data-id]').map(tr => {
     const k = komponenAktif.find(x => x.id === Number(tr.dataset.id));
     return { id: Number(tr.dataset.id), nama: k ? k.nama : '', sumber: [...tr.querySelectorAll('.src input:checked')].map(i => i.value),
-      nominal: tr.dataset.mode === 'bebas' ? bacaNominal(tr.querySelector('input.nom').value) : Number(tr.dataset.nom) };
+      nominal: tr.dataset.mode === 'bebas' ? bacaNominal(tr.querySelector('input.nom').value) : (untukBawa ? 0 : Number(tr.dataset.nom)) };
   });
 }

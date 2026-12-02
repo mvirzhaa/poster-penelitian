@@ -259,3 +259,7 @@ BEGIN
     END LOOP;
   END IF;
 END $$;
+
+-- ===== Asal instansi peneliti luar UIKA (opsional, teks bebas) & tata letak manual poster =====
+ALTER TABLE penelitian ADD COLUMN IF NOT EXISTS peneliti_instansi TEXT  NOT NULL DEFAULT '';
+ALTER TABLE penelitian ADD COLUMN IF NOT EXISTS tata_letak        JSONB NOT NULL DEFAULT '{}';   -- {a2|xbanner|share: {abstrak:{x,y,w,h,fs}, foto:{id:{x,y,w,h}}, ids:[...]}}
