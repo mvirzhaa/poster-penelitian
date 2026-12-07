@@ -441,7 +441,7 @@ async function posterHtml(r0, fotos, fmt, { baseUrl, inPerPx = 0, editor = false
   if (!T.tahun) r.tahun = '';
   if (!T.sponsor) r.sponsor = [];
   if (!T.abstrak) r.abstrak = '';
-  if (!T.anggaran) r.anggaran = '';
+  if (!T.anggaran) { r.anggaran = ''; r.total_biaya = 0; }
   if (!T.sumber_anggaran) r.sumber_anggaran = '';
   if (!T.output) r.output_penelitian = [];
   if (!T.ucapan) r.ucapan = '';
