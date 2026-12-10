@@ -34,7 +34,7 @@ const FIELDS = [...TEXT_FIELDS, 'jenis_penelitian', 'total_biaya', ...JSON_FIELD
 const biayaLib = require('./biaya');
 const MAX_LEN = { judul: 300, abstrak: 2500, anggaran: 80, sumber_anggaran: 150, ucapan: 1000, kontak: 500, url_qr: 500, peneliti_instansi: 150 };
 const MAX_ANGGOTA = 5;
-const OUTPUT_PENELITIAN = ['Scopus Q1', 'Scopus Q2', 'Scopus Q3', 'Scopus Q4', 'Sinta 1', 'Sinta 2', 'Sinta 3', 'Sinta 4',
+const OUTPUT_PENELITIAN = ['Scopus Q1', 'Scopus Q2', 'Scopus Q3', 'Scopus Q4', 'Sinta 1', 'Sinta 2', 'Sinta 3', 'Sinta 4', 'Sinta 5',
   'Seminar Internasional', 'Seminar Nasional', 'Paten Sederhana', 'HKI', 'Buku', 'Teknologi Purwarupa', 'Kebijakan', 'Karya Monumental'];
 const MAX_FOTO = 8;
 
