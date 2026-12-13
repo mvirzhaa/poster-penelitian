@@ -165,7 +165,7 @@ module.exports = function (app, wrap) {
   };
   r.get('/komponen-biaya', wrap(async (req, res) => {
     const { rows } = await pool.query('SELECT id,jenis,nama,nominal::float8 AS nominal,mode,sumber,urutan,aktif FROM komponen_biaya ORDER BY jenis,urutan,id');
-    res.json({ jenis: B.JENIS, sumber_dana: B.SUMBER, komponen: rows });
+    res.json({ jenis: await B.daftarJenis(), sumber_dana: B.SUMBER, komponen: rows });
   }));
   r.post('/komponen-biaya', wrap(async (req, res) => {
     const k = bacaKomponen(req.body);
@@ -196,6 +196,40 @@ module.exports = function (app, wrap) {
     await pool.query('DELETE FROM komponen_biaya WHERE id=$1', [req.params.id]);   // poster lama menyimpan salinan biayanya sendiri
     res.json({ ok: true });
   }));
+
+  // ----- Redaksi kategori (jenis penelitian): nama & keterangan dapat diubah -----
+  r.put('/jenis/:kunci', wrap(async (req, res) => {
+    if (!B.JENIS_KEYS.includes(req.params.kunci)) throw httpError(404, 'Kategori tidak dikenal.');
+    const label = String(req.body.label || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!label) throw httpError(400, 'Nama kategori wajib diisi.');
+    const keterangan = String(req.body.keterangan || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    await pool.query(`INSERT INTO jenis_penelitian (kunci,label,keterangan,urutan) VALUES ($1,$2,$3,$4)
+      ON CONFLICT (kunci) DO UPDATE SET label=EXCLUDED.label, keterangan=EXCLUDED.keterangan`, [req.params.kunci, label, keterangan, B.JENIS_KEYS.indexOf(req.params.kunci) + 1]);
+    res.json({ ok: true });
+  }));
+
+  // ----- Pilihan output penelitian: tambah, ubah, urutkan, hapus -----
+  const namaOutput = b => { const n = String(b.nama || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (!n) throw httpError(400, 'Nama output wajib diisi.'); return n; };
+  const dupl = e => { if (e.code === '23505') throw httpError(409, 'Output dengan nama itu sudah ada.'); throw e; };
+  r.get('/output', wrap(async (req, res) => res.json((await pool.query('SELECT id,nama,urutan FROM output_opsi ORDER BY urutan,id')).rows)));
+  r.post('/output', wrap(async (req, res) => {
+    const n = namaOutput(req.body);
+    try { const { rows } = await pool.query('INSERT INTO output_opsi (nama,urutan) VALUES ($1,(SELECT COALESCE(MAX(urutan),0)+1 FROM output_opsi)) RETURNING id', [n]); res.status(201).json({ id: rows[0].id }); } catch (e) { dupl(e); }
+  }));
+  r.put('/output/:id', wrap(async (req, res) => {
+    const n = namaOutput(req.body);
+    try { const { rowCount } = await pool.query('UPDATE output_opsi SET nama=$1 WHERE id=$2', [n, req.params.id]); if (!rowCount) throw httpError(404, 'Output tidak ditemukan.'); res.json({ ok: true }); } catch (e) { if (e.status) throw e; dupl(e); }
+  }));
+  r.post('/output/:id/geser', wrap(async (req, res) => {
+    const arah = req.body.arah === 'atas' ? -1 : 1;
+    const daftar = (await pool.query('SELECT id FROM output_opsi ORDER BY urutan,id')).rows.map(x => x.id);
+    const i = daftar.indexOf(Number(req.params.id)), j = i + arah;
+    if (i < 0) throw httpError(404, 'Output tidak ditemukan.');
+    if (j >= 0 && j < daftar.length) [daftar[i], daftar[j]] = [daftar[j], daftar[i]];
+    for (let n = 0; n < daftar.length; n++) await pool.query('UPDATE output_opsi SET urutan=$1 WHERE id=$2', [n + 1, daftar[n]]);
+    res.json({ ok: true });
+  }));
+  r.delete('/output/:id', wrap(async (req, res) => { await pool.query('DELETE FROM output_opsi WHERE id=$1', [req.params.id]); res.json({ ok: true }); }));   // poster lama tetap menyimpan pilihannya
 
   app.use('/api/admin', r);
 };

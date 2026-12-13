@@ -111,6 +111,7 @@ footer ul{padding-left:1.1em}
 .fgrid{display:flex;gap:var(--fgap)}
 .fb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--fbgap)}
 .fb-out{flex:1.5 1 0}
+.fb-info{flex:1.2 1 0}.fb-info>div+div{margin-top:var(--fbgap)}
 .fb-full{flex:1.2 1 0}
 .big{font-weight:800;color:#fff;line-height:1.15;font-size:var(--big)}
 .chips{display:flex;flex-wrap:wrap;gap:var(--chipgap)}
@@ -163,7 +164,7 @@ main{flex:1 1 auto;display:flex;flex-direction:column;padding:44px 72px 0;min-he
 .gal{min-height:500px}
 footer{padding:40px 72px 215px;display:flex;flex-direction:column;gap:34px;margin-top:36px}
 footer h4{font-size:22px}footer p,footer li{font-size:calc(26px*var(--ts))}
-.fgrid{flex-wrap:wrap;row-gap:30px}.fb{flex:1 1 440px}.fb-ang{flex:0 0 430px}.fb-out{flex:1 1 480px}.fb-full{flex:1 1 100%}
+.fgrid{flex-wrap:wrap;row-gap:30px}.fb{flex:1 1 440px}.fb-info{flex:1 1 440px}.fb-ang{flex:0 0 430px}.fb-out{flex:1 1 480px}.fb-full{flex:1 1 100%}
 `,
   share: `
 :root{--W:1080px;--H:1350px;--fs:28px;--h3:30px;--cap:22px;--secgap:0px;--galgap:12px;--logo:64px;--logomax:200px;--ring:5px;--brand:128px;--sp:44px;--spmax:160px;--spgap:10px;--spl:12px;--spmb:14px;--apt:86px;--big:25px;--chip:15px;--chipgap:7px;--fgap:28px;--fbgap:8px;--lg:16px}
@@ -182,7 +183,7 @@ main{flex:1 1 auto;display:flex;flex-direction:column;padding:24px 60px 22px;min
 .ring b{display:block;font-size:calc(14px*var(--ts)*var(--afs,1));letter-spacing:.08em;text-transform:uppercase;color:var(--p);margin-bottom:.2em}
 footer{padding:20px 60px 22px;display:flex;flex-direction:column;gap:14px}
 footer h4{font-size:12px;margin-bottom:.2em}footer p{font-size:17px}
-.fb-ang{flex:0 1 auto}.fb-ang>div+div{margin-top:6px}
+.fb-ang{flex:0 1 auto}.fb-ang>div+div{margin-top:6px}.fb-info>div+div{margin-top:6px}
 `,
 };
 
@@ -340,6 +341,8 @@ function penutupHtml(r, fmt) {
   const total = Number(r.total_biaya) > 0 ? 'Rp ' + Math.round(Number(r.total_biaya)).toLocaleString('id-ID') : (r.anggaran || '').trim();
   if (total) ang.push(`<div><h4>Total Anggaran Penelitian</h4><div class="big">${esc(total)}</div></div>`);
   if ((r.sumber_anggaran || '').trim()) ang.push(`<div><h4>Sumber Anggaran</h4><p>${esc(r.sumber_anggaran)}</p></div>`);
+  const info = [['Skema', r.skema], ['TKT Akhir', r.tkt_akhir], ['Kata Kunci', r.kata_kunci]].filter(([, v]) => (v || '').trim());
+  if (info.length) blocks.push(`<div class="fb fb-info">${info.map(([k, v]) => `<div><h4>${k}</h4><p>${esc(v.trim())}</p></div>`).join('')}</div>`);
   if (ang.length) blocks.push(`<div class="fb fb-ang">${ang.join('')}</div>`);
   if (out.length) blocks.push(`<div class="fb fb-out"><h4>Output Penelitian</h4><div class="chips">${out.map(o => `<span class="chip">${esc(o)}</span>`).join('')}</div></div>`);
   if (fmt !== 'share' && (r.ucapan || '').trim()) blocks.push(`<div class="fb fb-full"><h4>Ucapan Terima Kasih</h4>${rich(r.ucapan)}</div>`);
@@ -444,6 +447,9 @@ async function posterHtml(r0, fotos, fmt, { baseUrl, inPerPx = 0, editor = false
   if (!T.anggaran) { r.anggaran = ''; r.total_biaya = 0; }
   if (!T.sumber_anggaran) r.sumber_anggaran = '';
   if (!T.output) r.output_penelitian = [];
+  if (!T.skema) r.skema = '';
+  if (!T.tkt_akhir) r.tkt_akhir = '';
+  if (!T.kata_kunci) r.kata_kunci = '';
   if (!T.ucapan) r.ucapan = '';
   if (!T.kontak) r.kontak = '';
   if (!T.foto_produk) fotos = [];

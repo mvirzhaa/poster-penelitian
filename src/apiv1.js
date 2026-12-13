@@ -76,7 +76,7 @@ module.exports = function (app, wrap, { getFull, renderRow, baseOf }) {
     res.json({
       ...wh.ringkasData(row, baseOf(req)),
       isi: {
-        abstrak: row.abstrak, biaya: row.biaya, anggaran: row.anggaran, sumber_anggaran: row.sumber_anggaran,
+        abstrak: row.abstrak, skema: row.skema, tkt_akhir: row.tkt_akhir, kata_kunci: row.kata_kunci, biaya: row.biaya, anggaran: row.anggaran, sumber_anggaran: row.sumber_anggaran,
         output_penelitian: row.output_penelitian, tampil: require('./tampil').petaTampil(row.tampil), ucapan: row.ucapan, kontak: row.kontak,
       },
     });

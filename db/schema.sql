@@ -263,3 +263,29 @@ END $$;
 -- ===== Asal instansi peneliti luar UIKA (opsional, teks bebas) & tata letak manual poster =====
 ALTER TABLE penelitian ADD COLUMN IF NOT EXISTS peneliti_instansi TEXT  NOT NULL DEFAULT '';
 ALTER TABLE penelitian ADD COLUMN IF NOT EXISTS tata_letak        JSONB NOT NULL DEFAULT '{}';   -- {a2|xbanner|share: {abstrak:{x,y,w,h,fs}, foto:{id:{x,y,w,h}}, ids:[...]}}
+
+-- ===== Isian tambahan (skema, TKT akhir, kata kunci), kategori & output penelitian yang dapat diatur admin =====
+ALTER TABLE penelitian ADD COLUMN IF NOT EXISTS skema      TEXT NOT NULL DEFAULT '';
+ALTER TABLE penelitian ADD COLUMN IF NOT EXISTS tkt_akhir  TEXT NOT NULL DEFAULT '';
+ALTER TABLE penelitian ADD COLUMN IF NOT EXISTS kata_kunci TEXT NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS jenis_penelitian (
+  kunci      TEXT PRIMARY KEY,
+  label      TEXT NOT NULL,
+  keterangan TEXT NOT NULL DEFAULT '',
+  urutan     INT  NOT NULL DEFAULT 0
+);
+INSERT INTO jenis_penelitian (kunci,label,urutan) VALUES
+  ('skripsi','Skripsi',1),('thesis','Thesis',2),('desertasi','Desertasi',3),
+  ('dosen_mandiri','Penelitian Dosen Mandiri',4),('join_research','Join Research',5)
+ON CONFLICT (kunci) DO NOTHING;
+
+-- Daftar pilihan output penelitian: diisi bawaan hanya sekali (saat tabel pertama dibuat), selanjutnya diatur admin.
+DO $$ BEGIN
+  IF to_regclass('public.output_opsi') IS NULL THEN
+    CREATE TABLE output_opsi (id SERIAL PRIMARY KEY, nama TEXT NOT NULL UNIQUE, urutan INT NOT NULL DEFAULT 0);
+    INSERT INTO output_opsi (nama,urutan)
+    SELECT n, ord FROM unnest(ARRAY['Scopus Q1','Scopus Q2','Scopus Q3','Scopus Q4','Sinta 1','Sinta 2','Sinta 3','Sinta 4','Sinta 5',
+      'Seminar Internasional','Seminar Nasional','Paten Sederhana','HKI','Buku','Teknologi Purwarupa','Kebijakan','Karya Monumental']) WITH ORDINALITY AS u(n,ord);
+  END IF;
+END $$;

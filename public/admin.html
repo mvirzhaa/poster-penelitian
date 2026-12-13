@@ -9,7 +9,7 @@
 </div>
 <script src="assets/app.js"></script>
 <script>
-const TABS = [['pengguna', 'Pengguna'], ['prodi', 'Prodi'], ['biaya', 'Komponen biaya'], ['kunci', 'Kunci API'], ['webhook', 'Webhook & log']];
+const TABS = [['pengguna', 'Pengguna'], ['prodi', 'Prodi'], ['biaya', 'Komponen biaya'], ['output', 'Output penelitian'], ['kunci', 'Kunci API'], ['webhook', 'Webhook & log']];
 let prodi = [], tab = location.hash.slice(1) || 'pengguna';
 const opsiProdi = (sel, semua) => (semua ? `<option value="">${semua}</option>` : '') + prodi.map(p => `<option value="${p.id}" ${String(sel) === String(p.id) ? 'selected' : ''}>${esc(p.nama)}</option>`).join('');
 const J = (m, b) => jsonOpt(m, b);
@@ -92,9 +92,10 @@ async function vBiaya() {
   const baca = (f, jenis) => ({ jenis, nama: f.nama.value, mode: f.mode.value, nominal: f.nominal.value, sumber: [...f.querySelectorAll('input[name=sumber]:checked')].map(i => i.value), aktif: f.aktif.checked });
   $('#v').innerHTML = `<div class="note" style="margin-bottom:14px">Atur komponen biaya untuk tiap jenis penelitian. <b>Tetap</b>: nominal otomatis sesuai angka yang Anda tetapkan. <b>Bebas</b>: pengguna mengisi sendiri. Total dijumlahkan otomatis; poster hanya menampilkan total. Perubahan berlaku untuk poster yang disimpan setelahnya; poster lama tidak berubah sampai diedit dan disimpan ulang.</div>
   <div class="tabs2" id="tj" style="margin-bottom:12px">${d.jenis.map(j => `<button data-j="${j.k}" class="${j.k === biayaJenis ? 'on' : ''}">${esc(j.label)}</button>`).join('')}</div>
-  <p style="margin:0 0 8px"><button class="btn pri sm" id="tbKomp">+ Tambah komponen</button> <span class="sub">Total komponen tetap aktif: <b>${rp(totalTetap)}</b></span></p>
+  <p style="margin:0 0 8px"><button class="btn pri sm" id="tbKomp">+ Tambah komponen</button> <button class="btn sm" id="tbJenis">Ubah redaksi kategori ini</button> <span class="sub">Total komponen tetap aktif: <b>${rp(totalTetap)}</b></span></p>
   <table class="tbl"><thead><tr><th>Komponen</th><th>Sumber dana bawaan</th><th>Mode</th><th class="r" style="text-align:right">Nominal</th><th></th></tr></thead><tbody>${daftar.map((k, i) => `<tr style="${k.aktif ? '' : 'opacity:.5'}"><td><b>${esc(k.nama)}</b>${k.aktif ? '' : ' <span class="chip off">nonaktif</span>'}</td><td class="sub">${esc(k.sumber.join(', '))}</td><td><span class="chip ${k.mode === 'tetap' ? 'ok' : 'warn'}">${k.mode === 'tetap' ? 'Tetap' : 'Bebas'}</span></td><td style="text-align:right">${rp(k.nominal)}${k.mode === 'bebas' ? '<div class="sub">contoh</div>' : ''}</td><td class="act"><button class="btn sm" data-u="${k.id}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="btn sm" data-b="${k.id}" ${i === daftar.length - 1 ? 'disabled' : ''}>▼</button><button class="btn sm" data-e="${k.id}">Edit</button><button class="btn sm danger" data-d="${k.id}">Hapus</button></td></tr>`).join('') || '<tr><td colspan="5" class="sub">Belum ada komponen.</td></tr>'}</tbody></table>`;
   $$('#tj button').forEach(b => b.onclick = () => { biayaJenis = b.dataset.j; vBiaya(); });
+  $('#tbJenis').onclick = () => { const j = d.jenis.find(x => x.k === biayaJenis); modal('Redaksi kategori', `<label>Nama kategori<input type="text" name="label" value="${esc(j.label)}" required maxlength="80"></label><label>Keterangan singkat <span class="sub">(opsional, tampil di samping pilihan pada formulir)</span><input type="text" name="keterangan" value="${esc(j.keterangan || '')}" maxlength="200"></label>`, 'Simpan', async f => { await api('/api/admin/jenis/' + j.k, J('PUT', { label: f.label.value, keterangan: f.keterangan.value })); vBiaya(); }); };
   $('#tbKomp').onclick = () => modal('Tambah komponen', formKomp(null), 'Simpan', async f => { await api('/api/admin/komponen-biaya', J('POST', baca(f, biayaJenis))); vBiaya(); });
   $$('[data-e]').forEach(b => b.onclick = () => { const k = d.komponen.find(x => x.id == b.dataset.e); modal('Edit komponen', formKomp(k), 'Simpan', async f => { await api('/api/admin/komponen-biaya/' + k.id, J('PUT', baca(f, k.jenis))); vBiaya(); }); });
   $$('[data-u],[data-b]').forEach(b => b.onclick = async () => { await api(`/api/admin/komponen-biaya/${b.dataset.u || b.dataset.b}/geser`, J('POST', { arah: b.dataset.u ? 'atas' : 'bawah' })); vBiaya(); });
@@ -127,7 +128,19 @@ async function vWebhook() {
   $$('[data-d]').forEach(b => b.onclick = () => konfirm('Hapus tujuan ini?', async () => { await api('/api/admin/webhook/' + b.dataset.d, { method: 'DELETE' }); vWebhook(); }));
 }
 
-const VIEWS = { pengguna: vPengguna, prodi: vProdi, biaya: vBiaya, kunci: vKunci, webhook: vWebhook };
+async function vOutput() {
+  const d = await api('/api/admin/output');
+  const form = o => `<label>Nama output<input type="text" name="nama" value="${esc(o?.nama || '')}" required maxlength="60" placeholder="mis. Scopus Q1"></label>`;
+  $('#v').innerHTML = `<div class="note" style="margin-bottom:14px">Atur pilihan <b>Output penelitian</b> pada formulir: tambah, ubah nama, urutkan, atau hapus. Poster yang sudah dibuat tetap menyimpan pilihannya sendiri; perubahan nama baru tampil di poster setelah poster itu diedit dan disimpan ulang.</div>
+  <p style="margin:0 0 8px"><button class="btn pri sm" id="tbOut">+ Tambah output</button> <span class="sub">${d.length} pilihan</span></p>
+  <table class="tbl"><thead><tr><th>Nama output</th><th></th></tr></thead><tbody>${d.map((o, i) => `<tr><td><b>${esc(o.nama)}</b></td><td class="act"><button class="btn sm" data-u="${o.id}" ${i === 0 ? 'disabled' : ''}>▲</button><button class="btn sm" data-b="${o.id}" ${i === d.length - 1 ? 'disabled' : ''}>▼</button><button class="btn sm" data-e="${o.id}">Edit</button><button class="btn sm danger" data-d="${o.id}">Hapus</button></td></tr>`).join('') || '<tr><td colspan="2" class="sub">Belum ada pilihan output.</td></tr>'}</tbody></table>`;
+  $('#tbOut').onclick = () => modal('Tambah output', form(null), 'Simpan', async f => { await api('/api/admin/output', J('POST', { nama: f.nama.value })); vOutput(); });
+  $$('[data-e]').forEach(b => b.onclick = () => { const o = d.find(x => x.id == b.dataset.e); modal('Edit output', form(o), 'Simpan', async f => { await api('/api/admin/output/' + o.id, J('PUT', { nama: f.nama.value })); vOutput(); }); });
+  $$('[data-u],[data-b]').forEach(b => b.onclick = async () => { await api(`/api/admin/output/${b.dataset.u || b.dataset.b}/geser`, J('POST', { arah: b.dataset.u ? 'atas' : 'bawah' })); vOutput(); });
+  $$('[data-d]').forEach(b => b.onclick = () => konfirm('Hapus pilihan output ini? (Poster lama tetap menyimpan pilihannya.)', async () => { await api('/api/admin/output/' + b.dataset.d, { method: 'DELETE' }); vOutput(); }));
+}
+
+const VIEWS = { pengguna: vPengguna, prodi: vProdi, biaya: vBiaya, output: vOutput, kunci: vKunci, webhook: vWebhook };
 async function tampil(t) {
   tab = VIEWS[t] ? t : 'pengguna'; location.hash = tab;
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');

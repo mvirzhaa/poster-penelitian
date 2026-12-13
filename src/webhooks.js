@@ -29,6 +29,7 @@ function ringkasData(r, base) {
     peneliti_utama: { nama: bersihkanNama(r.peneliti_nama), journey_slug: r.peneliti_ref || null, instansi: r.peneliti_ref ? null : (r.peneliti_instansi || null) },
     anggota_peneliti: anggotaPeneliti(r).map(a => ({ nama: bersihkanNama(a.nama), journey_slug: a.ref || null, instansi: a.ref ? null : (a.instansi || null) })),
     abstrak: r.abstrak,
+    skema: r.skema || '', tkt_akhir: r.tkt_akhir || '', kata_kunci: r.kata_kunci || '',
     jenis_penelitian: r.jenis_penelitian || null,
     total_biaya: Number(r.total_biaya) || 0,
     anggaran: r.anggaran,

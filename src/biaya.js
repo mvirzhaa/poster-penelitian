@@ -10,6 +10,12 @@ const JENIS = [
   { k: 'join_research', label: 'Join Research' },
 ];
 const JENIS_KEYS = JENIS.map(j => j.k);
+// Nama (redaksi) dan keterangan kategori dapat diubah admin (tabel jenis_penelitian); kunci tetap.
+async function daftarJenis() {
+  const { rows } = await pool.query('SELECT kunci,label,keterangan FROM jenis_penelitian ORDER BY urutan,kunci');
+  const m = new Map(rows.map(r => [r.kunci, r]));
+  return JENIS.map(j => ({ k: j.k, label: m.get(j.k)?.label || j.label, keterangan: m.get(j.k)?.keterangan || '' }));
+}
 const SUMBER = ['Mandiri', 'Hibah Internal', 'Hibah External'];
 const MAX_NOMINAL = 1e12;
 
@@ -49,4 +55,4 @@ async function hitungBiaya(body, { wajibJenis = false } = {}) {
   return { jenis, biaya, total, anggaran: total ? rupiah(total) : '' };
 }
 
-module.exports = { angka, JENIS, JENIS_KEYS, SUMBER, rupiah, komponenJenis, hitungBiaya };
+module.exports = { daftarJenis, angka, JENIS, JENIS_KEYS, SUMBER, rupiah, komponenJenis, hitungBiaya };

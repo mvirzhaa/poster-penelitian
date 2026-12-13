@@ -1,5 +1,5 @@
 // Elemen isi poster yang dapat ditampilkan/disembunyikan. Judul dan logo UIKA selalu tampil.
-// def = nilai bawaan. Hanya "Sumber anggaran" yang bawaannya tidak ditampilkan.
+// def = nilai bawaan. Sumber anggaran, skema, TKT akhir, dan kata kunci bawaannya tidak ditampilkan.
 const ELEMEN = [
   { k: 'tahun', label: 'Tahun', def: true },
   { k: 'sponsor', label: 'Sponsor', def: true },
@@ -11,6 +11,9 @@ const ELEMEN = [
   { k: 'foto_produk', label: 'Foto produk / kegiatan', def: true },
   { k: 'anggaran', label: 'Total anggaran penelitian', def: true },
   { k: 'sumber_anggaran', label: 'Sumber anggaran', def: false },
+  { k: 'skema', label: 'Skema penelitian', def: false },
+  { k: 'tkt_akhir', label: 'TKT akhir', def: false },
+  { k: 'kata_kunci', label: 'Kata kunci', def: false },
   { k: 'output', label: 'Output penelitian', def: true },
   { k: 'ucapan', label: 'Ucapan terima kasih', def: true },
   { k: 'kontak', label: 'Kontak', def: true },

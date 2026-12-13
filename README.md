@@ -153,3 +153,9 @@ Staf TU melihat seluruh poster di prodinya, tetapi hanya **pembuat** poster yang
 - **Asal instansi (opsional):** bila nama peneliti utama/anggota tidak dipilih dari daftar dosen Journey (dianggap bukan dosen UIKA), muncul isian *Asal instansi* (teks bebas, boleh kosong). Di poster tertulis `Nama (Instansi)`. Disimpan di kolom `peneliti_instansi` (peneliti utama) dan `anggota_peneliti[].instansi`; juga dikirim di payload webhook.
 - **Foto mengisi ruang:** posisi foto dihitung otomatis di halaman poster agar seluruh area galeri terisi (pemotongan tepi maksimal 20%, rasio potret/lanskap tetap dikenali).
 - **Atur tata letak:** tombol *Tata letak* di daftar (atau `/layout.html?slug=…`) membuka editor. Foto dan kotak abstrak dapat diseret/diubah ukurannya, ukuran huruf abstrak diatur dengan penggeser, per format (A2, X-Banner, Bagikan). Disimpan di kolom `tata_letak` (JSONB); `PUT /api/penelitian/:slug/tata-letak` `{fmt, layout}` (`layout: null` = kembali ke otomatis). Bila foto poster berubah, tata letak manual otomatis tidak dipakai sampai disimpan ulang.
+
+## Isian tambahan, redaksi kategori, dan output yang dapat diatur
+
+- **Skema, TKT akhir, kata kunci** (teks bebas, opsional) ada di formulir bagian abstrak. Tampil di poster hanya bila dicentang di *Elemen yang ditampilkan* (bawaan: tidak tampil); muncul di bagian bawah poster. Ikut dikirim di webhook dan API v1.
+- **Admin → Komponen biaya → "Ubah redaksi kategori ini"**: nama dan keterangan Skripsi, Thesis, Desertasi, Penelitian Dosen Mandiri, dan Join Research dapat diubah (tabel `jenis_penelitian`).
+- **Admin → Output penelitian**: tambah, ubah, urutkan, hapus pilihan output (tabel `output_opsi`). Poster lama tetap menyimpan pilihannya.

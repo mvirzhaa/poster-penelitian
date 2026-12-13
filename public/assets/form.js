@@ -263,10 +263,12 @@ async function muatOpsi(terpilih = [], tampil = null) {
     MAKS_ANGGOTA = o.maks_anggota || 5;
     if (o.sumber_dana?.length) SUMBER_DANA = o.sumber_dana;
     if (!$('#jenisList').children.length) {
-      $('#jenisList').innerHTML = (o.jenis_penelitian || []).map((j, i) => `<label><input type="radio" name="jenis_penelitian" value="${esc(j.k)}" required> ${i + 1}. ${esc(j.label)}</label>`).join('');
+      $('#jenisList').innerHTML = (o.jenis_penelitian || []).map((j, i) => `<label><input type="radio" name="jenis_penelitian" value="${esc(j.k)}" required> ${i + 1}. ${esc(j.label)}${j.keterangan ? ` <span class="sub" style="font-weight:400">— ${esc(j.keterangan)}</span>` : ''}</label>`).join('');
       $$('#jenisList input').forEach(rd => rd.onchange = async () => { $('#isiForm').hidden = false; await muatBiaya(rd.value, dataBiaya(true)); });
     }
-    $('#outList').innerHTML = o.output_penelitian.map(x =>
+    // pilihan yang sudah tersimpan di poster ini tetapi telah dihapus admin tetap ditampilkan agar tidak hilang diam-diam
+    const daftarOut = [...o.output_penelitian, ...terpilih.filter(x => !o.output_penelitian.includes(x))];
+    $('#outList').innerHTML = daftarOut.map(x =>
       `<label class="chk"><input type="checkbox" name="output_penelitian" value="${esc(x)}"${terpilih.includes(x) ? ' checked' : ''}> ${esc(x)}</label>`).join('');
     // penanda dikirim hanya bila daftar centang benar-benar tampil (mencegah semua elemen tersimpan 'tidak tampil')
     $('#tampilAda').innerHTML = (o.elemen || []).length ? '<input type="hidden" name="tampil_ada" value="1">' : '';

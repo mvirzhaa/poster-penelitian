@@ -27,15 +27,19 @@ const baseOf = req => PUBLIC_BASE || `${req.protocol}://${req.get('host')}`;
 const baseFallback = () => PUBLIC_BASE || INTERNAL;
 
 const TEXT_FIELDS = ['judul', 'tahun', 'peneliti_nama', 'peneliti_ref', 'peneliti_info', 'peneliti_instansi',
-  'abstrak', 'anggaran', 'sumber_anggaran', 'ucapan', 'kontak', 'url_qr', 'tema'];
+  'abstrak', 'skema', 'tkt_akhir', 'kata_kunci', 'anggaran', 'sumber_anggaran', 'ucapan', 'kontak', 'url_qr', 'tema'];
 const { ELEMEN, bacaTampil, petaTampil } = require('./tampil');
 const JSON_FIELDS = ['anggota_peneliti', 'output_penelitian', 'tampil', 'biaya'];   // disimpan sebagai JSONB
 const FIELDS = [...TEXT_FIELDS, 'jenis_penelitian', 'total_biaya', ...JSON_FIELDS];
 const biayaLib = require('./biaya');
-const MAX_LEN = { judul: 300, abstrak: 2500, anggaran: 80, sumber_anggaran: 150, ucapan: 1000, kontak: 500, url_qr: 500, peneliti_instansi: 150 };
+const MAX_LEN = { judul: 300, skema: 150, tkt_akhir: 100, kata_kunci: 300, abstrak: 2500, anggaran: 80, sumber_anggaran: 150, ucapan: 1000, kontak: 500, url_qr: 500, peneliti_instansi: 150 };
 const MAX_ANGGOTA = 5;
-const OUTPUT_PENELITIAN = ['Scopus Q1', 'Scopus Q2', 'Scopus Q3', 'Scopus Q4', 'Sinta 1', 'Sinta 2', 'Sinta 3', 'Sinta 4', 'Sinta 5',
-  'Seminar Internasional', 'Seminar Nasional', 'Paten Sederhana', 'HKI', 'Buku', 'Teknologi Purwarupa', 'Kebijakan', 'Karya Monumental'];
+// Pilihan output penelitian diatur admin (tabel output_opsi). Nilai yang sudah tersimpan di poster lama tetap dipertahankan.
+async function opsiOutput(lama = []) {
+  const { rows } = await pool.query('SELECT nama FROM output_opsi ORDER BY urutan,id');
+  const aktif = rows.map(r => r.nama);
+  return { aktif, boleh: [...aktif, ...(Array.isArray(lama) ? lama.filter(x => !aktif.includes(x)) : [])] };
+}
 const MAX_FOTO = 8;
 
 // Syarat minimal resolusi foto (piksel) agar tidak pecah saat dicetak. Dipakai juga oleh formulir (/api/syarat-foto).
@@ -114,7 +118,7 @@ async function saveImage(file, jenis, { max = 3200, png = false, square = 0 } = 
 const rmUpload = name => { if (name) fs.rm(path.join(UPLOAD_DIR, path.basename(name)), { force: true }, () => {}); };
 const arr = v => (v === undefined ? [] : [].concat(v));
 
-function readFields(body) {
+function readFields(body, outputBoleh = []) {
   const out = {};
   for (const k of TEXT_FIELDS) out[k] = String(body[k] ?? '').replace(/\r\n/g, '\n').trim();
   for (const [k, max] of Object.entries(MAX_LEN)) {
@@ -132,7 +136,7 @@ function readFields(body) {
   if (ang.length > MAX_ANGGOTA) throw httpError(400, `Anggota peneliti maksimal ${MAX_ANGGOTA} orang.`);
   out.anggota_peneliti = JSON.stringify(ang);
   const outp = [].concat(body.output_penelitian === undefined ? [] : body.output_penelitian).map(String);
-  out.output_penelitian = JSON.stringify(OUTPUT_PENELITIAN.filter(o => outp.includes(o))); // urutan baku, hanya nilai yang dikenal
+  out.output_penelitian = JSON.stringify(outputBoleh.filter(o => outp.includes(o))); // urutan dari admin, hanya nilai yang dikenal
   const tp = bacaTampil(body);
   out.tampil = tp ? JSON.stringify(tp) : undefined;   // undefined = tidak dikirim (insert -> bawaan, update -> tidak diubah)
   if (!/^[A-Za-z0-9_.-]{1,150}$/.test(out.peneliti_ref)) out.peneliti_ref = '';
@@ -264,7 +268,7 @@ router.get('/api/penelitian', wrap(async (req, res) => {
 router.get('/api/penelitian/:slug', wrap(async (req, res) => res.json(await getOwned(req))));
 
 router.post('/api/penelitian', upload, wrap(async (req, res) => {
-  const f = readFields(req.body);
+  const f = readFields(req.body, (await opsiOutput()).boleh);
   await terapkanBiaya(f, req.body, null);
   if (f.tampil === undefined) f.tampil = JSON.stringify(petaTampil({}));
   const prodiId = await resolveProdi(req);
@@ -302,7 +306,7 @@ router.post('/api/penelitian', upload, wrap(async (req, res) => {
 
 router.put('/api/penelitian/:slug', upload, wrap(async (req, res) => {
   const cur = await getOwned(req);
-  const f = readFields(req.body);
+  const f = readFields(req.body, (await opsiOutput(cur.output_penelitian)).boleh);
   await terapkanBiaya(f, req.body, cur);
   if (f.tampil === undefined) f.tampil = JSON.stringify(petaTampil(cur.tampil));
   const prodiId = req.user.peran === 'admin' ? await resolveProdi(req) : cur.prodi_id;
@@ -433,7 +437,7 @@ router.post('/api/penelitian/:slug/kirim', wrap(async (req, res) => {
 }));
 
 // Opsi isian untuk form (output penelitian, batas anggota)
-router.get('/api/opsi', A.requireLogin, (req, res) => res.json({ output_penelitian: OUTPUT_PENELITIAN, maks_anggota: MAX_ANGGOTA, elemen: ELEMEN, jenis_penelitian: biayaLib.JENIS, sumber_dana: biayaLib.SUMBER }));
+router.get('/api/opsi', A.requireLogin, wrap(async (req, res) => res.json({ output_penelitian: (await opsiOutput()).aktif, maks_anggota: MAX_ANGGOTA, elemen: ELEMEN, jenis_penelitian: await biayaLib.daftarJenis(), sumber_dana: biayaLib.SUMBER })));
 // Komponen biaya per jenis penelitian (yang aktif) untuk formulir.
 router.get('/api/komponen-biaya/:jenis', A.requireLogin, wrap(async (req, res) => {
   if (!biayaLib.JENIS_KEYS.includes(req.params.jenis)) throw httpError(404, 'Jenis penelitian tidak dikenal.');
